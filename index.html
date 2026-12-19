@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="description"
+        content="FastGRT: a training system for 3D Gaussian ray tracing that trains 1.9-4.97x faster than 3DGRT with the same rendering formulation. Implemented in Vulkan.">
+  <meta name="keywords" content="FastGRT, 3DGRT, Gaussian Ray Tracing, 3D Gaussians, Vulkan, Novel View Synthesis">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FastGRT: Accelerating Training of 3D Gaussian Ray Tracing</title>
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="FastGRT: Accelerating Training of 3D Gaussian Ray Tracing">
+  <meta property="og:description" content="FastGRT trains 3D Gaussian ray tracing 1.9-4.97x faster than 3DGRT with the same rendering formulation.">
+  <meta property="og:url" content="https://meetbanthia.github.io/fastgrt-page/">
+  <meta property="og:image" content="https://meetbanthia.github.io/fastgrt-page/static/images/fig_speedup_standard.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/js/all.min.js"></script>
+  <style>
+    body { background: #ffffff; }
+    .figure-img { width: 100%; height: auto; border-radius: 8px; display: block; margin: 0 auto; }
+    .figure-caption { font-size: 0.95rem; color: #666; text-align: center; margin-top: 0.6rem; }
+    .callout { margin-top: 1.5rem; padding: 1.2rem; background-color: #f5f5f5; border-left: 5px solid #6c757d; border-radius: 4px; }
+    .results-table td, .results-table th { text-align: center !important; vertical-align: middle; white-space: nowrap; }
+    .results-table td:first-child, .results-table th:first-child { text-align: left !important; }
+    .results-table .ours { font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar" role="navigation" aria-label="main navigation">
+  <div class="navbar-brand">
+    <a role="button" class="navbar-burger" aria-label="menu" aria-expanded="false">
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+    </a>
+  </div>
+  <div class="navbar-menu">
+    <div class="navbar-start" style="flex-grow: 1; justify-content: center;">
+      <a class="navbar-item" href="https://www.nyu.edu" aria-label="New York University">
+        <span class="icon"><i class="fas fa-home"></i></span>
+      </a>
+    </div>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-1 publication-title">FastGRT: Accelerating Training of 3D Gaussian Ray Tracing</h1>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block"><a href="https://github.com/meetbanthia">Meet Banthia</a><sup>1*</sup>,</span>
+            <span class="author-block"><a href="https://www.linkedin.com/in/xiaoteng-frank-liu-95277b232/">Xiaoteng Liu</a><sup>1*</sup>,</span>
+            <span class="author-block"><a href="http://tarzanzhao.github.io/">Hexu Zhao</a><sup>1</sup>,</span>
+            <span class="author-block"><a href="https://cs.nyu.edu/~apanda/">Aurojit Panda</a><sup>1</sup>,</span>
+            <span class="author-block"><a href="https://jinyangli.github.io">Jinyang Li</a><sup>1</sup></span>
+          </div>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block"><sup>1</sup>New York University</span>
+          </div>
+          <div class="is-size-6 publication-authors" style="margin-top: 10px;">
+            <span class="author-block"><sup>*</sup>Equal contribution</span>
+          </div>
+
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <span class="link-block">
+                <a href="https://arxiv.org/abs/2611.11586" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fas fa-file-pdf"></i></span>
+                  <span>Paper</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="https://github.com/meetbanthia/fastgrt" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fab fa-github"></i></span>
+                  <span>Code</span>
+                </a>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Teaser -->
+<section class="hero teaser">
+  <div class="container is-max-desktop">
+    <div class="hero-body">
+      <img class="figure-img" src="static/images/fig_speedup_standard.png" width="1552" height="584"
+           alt="Training time in minutes, 3DGRT versus FastGRT, at standard resolution. Speedups per scene: Mip-NeRF 360 Bonsai 2.37x, Room 2.31x, Counter 2.28x, Kitchen 2.32x, Garden 2.28x, Bicycle 2.11x, Stump 2.14x; Deep Blending DrJohnson 2.17x, Playroom 2.30x; Tanks and Temples Train 2.16x, Truck 2.30x; Zip-NeRF Alameda 1.89x, Berlin 2.04x, London 2.23x, NYC 1.89x.">
+      <h2 class="subtitle has-text-centered" style="margin-top: 20px;">
+        FastGRT trains Gaussian ray tracing 1.9&ndash;4.97&times; faster than 3DGRT on the same GPU,
+        while rendering the same Gaussians and matching its image quality.
+      </h2>
+    </div>
+  </div>
+</section>
+
+<!-- Overview -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-full">
+        <h2 class="title is-3">Overview</h2>
+        <div class="content has-text-left">
+          <p style="font-size: 1.2rem; margin-bottom: 2rem;">
+            FastGRT is a <strong>training system for 3D Gaussian ray tracing</strong>. It keeps the rendering
+            formulation of 3DGRT unchanged and reorganizes how training runs on the GPU. It is implemented in
+            <strong>Vulkan</strong> and, to our knowledge, is the first Vulkan-based Gaussian ray tracer that supports both
+            training and rendering.
+          </p>
+          <div class="columns is-centered">
+            <div class="column is-one-third">
+              <div class="box has-background-light" style="height: 100%;">
+                <h3 class="title is-4">
+                  <span class="icon is-large" style="margin-right: 0.5rem;"><i class="fas fa-redo"></i></span>
+                  Hit reuse
+                </h3>
+                <p style="text-align: left;">
+                  Records the Gaussians each ray hits in the forward pass and <strong>replays them in the backward
+                  pass</strong>, instead of tracing every ray again.
+                </p>
+              </div>
+            </div>
+            <div class="column is-one-third">
+              <div class="box has-background-light" style="height: 100%;">
+                <h3 class="title is-4">
+                  <span class="icon is-large" style="margin-right: 0.5rem;"><i class="fas fa-compress-arrows-alt"></i></span>
+                  Fast gradients
+                </h3>
+                <p style="text-align: left;">
+                  Combines the gradients of neighbouring rays on-chip before global atomics, making the backward pass
+                  <strong>up to 10&times; faster</strong> at full resolution.
+                </p>
+              </div>
+            </div>
+            <div class="column is-one-third">
+              <div class="box has-background-light" style="height: 100%;">
+                <h3 class="title is-4">
+                  <span class="icon is-large" style="margin-right: 0.5rem;"><i class="fas fa-project-diagram"></i></span>
+                  Hybrid BVH
+                </h3>
+                <p style="text-align: left;">
+                  <strong>Refits the BVH</strong> between rebuilds instead of rebuilding it at every training iteration.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Abstract -->
+<section class="section" style="padding-top: 0;">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-3">Abstract</h2>
+        <div class="content has-text-justified">
+          <p>
+            Ray Tracing enables rendering capabilities that are difficult to achieve with rasterization-based
+            approaches such as 3D Gaussian Splatting (3DGS). However, the training cost of Gaussian-based ray tracing
+            (GRT) is much higher than that of 3DGS. In this paper, we study how ray tracing using Gaussians executes on
+            GPUs and show that a considerable fraction of the training cost arises from how the computation is
+            organized. We develop FastGRT, which decouples ray traversal from blending and reuses work done in the
+            forward pass for the backward pass. FastGRT further incorporates optimizations such as fast gradient
+            accumulation and a hybrid BVH update strategy to tackle other major bottlenecks in the training pipeline.
+            We implement FastGRT in Vulkan. To the best of our knowledge, it is the first Vulkan-based GRT
+            implementation that supports both training and rendering. Compared to 3DGRT, FastGRT improves training time
+            by 1.9&times; to 4.97&times;, while preserving the original rendering formulation. Our code is open source.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Method -->
+<section class="section" style="background-color: #f9f9f9;">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-full">
+        <h2 class="title is-3">Method</h2>
+      </div>
+    </div>
+    <div class="content has-text-justified">
+      <h3 class="title is-4">3DGRT Training</h3>
+      <p>
+        3DGRT casts a ray from every pixel through a BVH of Gaussians and blends the Gaussians it hits into the
+        pixel color. In the <strong>backward pass it traces every ray again</strong> to find the same Gaussians, then
+        adds each Gaussian's gradient to global memory with atomic operations. The BVH is rebuilt at every iteration.
+      </p>
+      <div class="callout">
+        <p style="margin: 0;">
+          <strong style="color: #495057; font-size: 1.05em;">Where the time goes:</strong>
+          a considerable fraction of the training cost is not ray traversal itself, but the computation organized
+          around it. At full resolution, most of 3DGRT's backward pass is spent on <strong>gradient atomics</strong>,
+          because many rays update the same Gaussians at the same time.
+        </p>
+      </div>
+      <div style="margin: 30px 0; text-align: center;">
+        <img class="figure-img" src="static/images/fig_bwd_breakdown.png" width="785" height="339" style="max-width: 600px;"
+             alt="Stacked bar chart of 3DGRT backward-pass time at full resolution for Bonsai and Bicycle at 7k and 30k iterations. Gradient atomics take most of the time; retraversal, blending and gradient computation together take a small part.">
+        <p class="figure-caption">Breakdown of 3DGRT backward-pass time at full resolution.</p>
+      </div>
+
+      <h3 class="title is-4">FastGRT Training</h3>
+      <p>
+        <strong>Adaptive multi-round traversal.</strong> FastGRT splits the forward pass into short rounds. Each
+        round gathers the next batch of hits for every ray, and a separate pass blends them. Every gathered hit is
+        stored in a per-pixel archive, so the backward pass replays the stored hits instead of retracing the rays.
+        The number of rounds adapts during training, and the few rays that need more hits finish in a fallback
+        kernel.
+      </p>
+      <p>
+        <strong>Fast gradient accumulation.</strong> Rays in the same subgroup first combine their gradients for
+        each Gaussian they share in on-chip memory, and then issue one global atomic per value.
+      </p>
+      <p>
+        <strong>Hybrid BVH update.</strong> While Gaussians are being added and removed, FastGRT rebuilds the BVH
+        only at densification and pruning steps and refits it in place at all other iterations. After that, it
+        rebuilds every 16 iterations and refits in between.
+      </p>
+      <div style="margin: 30px 0; text-align: center;">
+        <img class="figure-img" src="static/images/fig_pipeline.png" width="1200" height="597"
+             alt="FastGRT training pipeline: get batch, BVH update, forward pass, loss, backward pass, optimizer. The forward pass is a Vulkan command buffer of gather and blend rounds that ends in a megakernel; each round runs the ray tracing pipeline with BVH traversal on RT cores and an any-hit shader.">
+        <p class="figure-caption">Overview of the FastGRT training and ray tracing pipeline in Vulkan.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Evaluation -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-full">
+        <h2 class="title is-3">Evaluation</h2>
+      </div>
+    </div>
+    <div class="content has-text-justified">
+      <p>
+        We compare against the official 3DGRT implementation with the same training configuration, on a single
+        NVIDIA RTX PRO 6000 Blackwell GPU, across Mip-NeRF 360, Tanks and Temples, Deep Blending and Zip-NeRF.
+      </p>
+
+      <h3 class="title is-4">Speed: How much faster is training?</h3>
+      <p>
+        At standard resolution, FastGRT trains 1.89&ndash;2.37&times; faster across all four datasets (chart at the
+        top of this page). At full resolution the backward pass becomes much more expensive, and the speedup on
+        Mip-NeRF 360 grows to <strong>2.95&ndash;4.97&times;</strong>.
+      </p>
+      <div style="margin: 30px 0; text-align: center;">
+        <img class="figure-img" src="static/images/fig_speedup_full.png" width="779" height="553" style="max-width: 560px;"
+             alt="Training time in minutes on Mip-NeRF 360 at full resolution, 3DGRT versus FastGRT. Speedups: Bonsai 3.51x, Room 3.59x, Counter 3.24x, Kitchen 2.95x, Garden 3.94x, Bicycle 4.06x, Stump 4.97x.">
+        <p class="figure-caption">End-to-end training time on Mip-NeRF 360 at full resolution.</p>
+      </div>
+
+      <h3 class="title is-4" style="margin-top: 50px;">Quality: Does FastGRT match 3DGRT?</h3>
+      <p>
+        Yes. FastGRT gathers and blends the same Gaussians as 3DGRT. The small PSNR gain on Mip-NeRF 360 comes from
+        an upstream 3DGRT issue in which floating-point precision causes the last forward-pass hit to be skipped
+        in the backward pass.
+      </p>
+      <div class="table-container">
+        <table class="table is-bordered is-striped is-narrow is-fullwidth results-table">
+          <thead>
+            <tr><th rowspan="2">Dataset</th><th colspan="2">PSNR &uarr;</th><th colspan="2">SSIM &uarr;</th><th colspan="2">LPIPS &darr;</th></tr>
+            <tr><th>3DGRT</th><th>FastGRT</th><th>3DGRT</th><th>FastGRT</th><th>3DGRT</th><th>FastGRT</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Mip-NeRF 360</td><td>27.88</td><td class="ours">28.08</td><td>0.851</td><td class="ours">0.852</td><td>0.241</td><td class="ours">0.241</td></tr>
+            <tr><td>Deep Blending</td><td>29.45</td><td class="ours">29.45</td><td>0.896</td><td class="ours">0.896</td><td>0.332</td><td class="ours">0.330</td></tr>
+            <tr><td>Tanks and Temples</td><td>22.54</td><td class="ours">22.54</td><td>0.829</td><td class="ours">0.831</td><td>0.216</td><td class="ours">0.214</td></tr>
+            <tr><td>Zip-NeRF</td><td>24.33</td><td class="ours">24.34</td><td>0.848</td><td class="ours">0.847</td><td>0.257</td><td class="ours">0.261</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="figure-caption">Rendering quality of the final checkpoints at standard resolution, mean over all scenes in each dataset.</p>
+
+      <h3 class="title is-4" style="margin-top: 50px;">Memory: What does it cost?</h3>
+      <p>
+        FastGRT stores the hits of the forward pass, so it uses more GPU memory than 3DGRT, and the extra memory
+        grows with image resolution. At standard resolution, peak memory on Mip-NeRF 360 ranges from 10.0 GiB
+        (Room) to 49.0 GiB (Bicycle), compared with 5.4 GiB and 32.6 GiB for 3DGRT.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="BibTeX">
+  <div class="container is-max-desktop content">
+    <h2 class="title">BibTeX</h2>
+    <pre><code>@article{banthia2026fastgrt,
+  title   = {FastGRT: Accelerating Training of 3D Gaussian Ray Tracing},
+  author  = {Banthia, Meet and Liu, Xiaoteng and Zhao, Hexu and Panda, Aurojit and Li, Jinyang},
+  journal = {arXiv preprint arXiv:2611.11586},
+  year    = {2026},
+  url     = {https://arxiv.org/abs/2611.11586}
+}</code></pre>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="content has-text-centered">
+      <a class="icon-link" href="https://arxiv.org/pdf/2611.11586" aria-label="Paper PDF"><i class="fas fa-file-pdf"></i></a>
+      <a class="icon-link" href="https://github.com/meetbanthia/fastgrt" aria-label="Code on GitHub"><i class="fab fa-github"></i></a>
+    </div>
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content">
+          <p>
+            This website is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">Creative
+            Commons Attribution-ShareAlike 4.0 International License</a>.
+          </p>
+          <p>
+            This website template is borrowed from <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
